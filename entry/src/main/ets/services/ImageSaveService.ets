@@ -34,11 +34,11 @@ export class ImageSaveService {
       }
 
       const targetPath = savedUris[0];
-      const openedFile = fs.openSync(targetPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      const openedFile: fs.File = await fs.open(targetPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
       try {
-        fs.writeSync(openedFile.fd, imageBuffer);
+        await fs.write(openedFile.fd, imageBuffer);
       } finally {
-        fs.closeSync(openedFile.fd);
+        await fs.close(openedFile.fd);
       }
       return new ImageSaveResult('saved', targetPath, 'Saved image');
     } catch (error) {
