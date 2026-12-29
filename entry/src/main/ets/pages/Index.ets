@@ -53,6 +53,7 @@ struct Index {
   @State viewportHeight: number = 1920;
   private xComponentContext?: XComponentContext;
   private audioCaptureService?: AudioCaptureService;
+  private pageHidden: boolean = false;
   private pollTimer?: number;
   private lastImageCount: number = 0;
   private saveInFlight: boolean = false;
@@ -133,12 +134,19 @@ struct Index {
   }
 
   private startPolling(): void {
-    if (this.pollTimer !== undefined) {
-      clearInterval(this.pollTimer);
+    if (this.pageHidden || this.pollTimer !== undefined) {
+      return;
     }
     this.pollTimer = setInterval(() => {
       this.syncNativeState();
     }, 250);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer !== undefined) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = undefined;
+    }
   }
 
   private applyMode(mode: string): void {
@@ -260,6 +268,8 @@ struct Index {
   }
 
   onPageHide(): void {
+    this.pageHidden = true;
+    this.stopPolling();
     if (this.audioCaptureService) {
       void this.audioCaptureService.pauseForBackground().then(() => {
         this.syncNativeState();
@@ -268,7 +278,9 @@ struct Index {
   }
 
   onPageShow(): void {
+    this.pageHidden = false;
     if (this.audioCaptureService) {
+      this.startPolling();
       void this.audioCaptureService.resumeFromBackground().then((resumed: boolean) => {
         if (resumed) {
           this.statusError = '';
@@ -281,10 +293,7 @@ struct Index {
   }
 
   aboutToDisappear(): void {
-    if (this.pollTimer !== undefined) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = undefined;
-    }
+    this.stopPolling();
     if (this.audioCaptureService) {
       void this.audioCaptureService.release();
       this.audioCaptureService = undefined;
